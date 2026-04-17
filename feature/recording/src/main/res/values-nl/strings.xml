@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rec_home_title">SoundSnap</string>
+
+    <string name="rec_waiting_title">Wachten op context…</string>
+    <string name="rec_waiting_subtitle">Blijf praten!</string>
+    <string name="rec_listening">Luisteren…</string>
+
+    <string name="rec_tap_to_record">Tik om op te nemen</string>
+    <string name="rec_tap_to_stop">Tik om te stoppen</string>
+    <string name="rec_start_recording">Opname starten</string>
+    <string name="rec_stop_recording">Opname stoppen</string>
+
+    <string name="rec_error_stt_unavailable">Spraakherkenning niet beschikbaar op dit apparaat</string>
+    <string name="rec_error_mic_required">Microfoontoegang vereist</string>
+
+    <string name="rec_fab_search">Zoeken</string>
+    <string name="rec_fab_favorites">Favorieten</string>
+    <string name="rec_fab_settings">Instellingen</string>
+
+    <string name="rec_polarity_positive">positief</string>
+    <string name="rec_polarity_negative">negatief</string>
+    <string name="rec_polarity_neutral">neutraal</string>
+
+    <string name="rec_card_play">Afspelen</string>
+    <string name="rec_card_played">Afgespeeld</string>
+    <string name="rec_card_stop">Stoppen</string>
+    <string name="rec_card_bookmark">Bewaar</string>
+    <string name="rec_card_bookmarked">Bewaard</string>
+    <string name="rec_card_play_desc">Speel %1$s af</string>
+    <string name="rec_card_stop_desc">Stop %1$s</string>
+    <string name="rec_card_bookmark_desc">Bewaar %1$s</string>
+    <string name="rec_card_unbookmark_desc">Verwijder bladwijzer van %1$s</string>
+    <!-- %1$s = clip title, %2$s = category, %3$d = match percentage -->
+    <string name="rec_card_accessibility">%1$s, %2$s, match %3$d procent</string>
+</resources>

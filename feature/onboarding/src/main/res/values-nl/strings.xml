@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onb_welcome">Welkom bij SoundSnap</string>
+    <string name="onb_subtitle">Houd de microfoon vast, praat, en wij stellen het perfecte geluid voor.</string>
+    <string name="onb_get_started">Aan de slag</string>
+</resources>

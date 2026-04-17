@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Sprint-4 carry-forward #3: Dutch translations.
+  Default = English. `values-nl/` holds the nl-NL locale.
+-->
+<resources>
+    <string name="rec_home_title">SoundSnap</string>
+
+    <string name="rec_waiting_title">Waiting for context…</string>
+    <string name="rec_waiting_subtitle">Keep talking!</string>
+    <string name="rec_listening">Listening…</string>
+
+    <string name="rec_tap_to_record">Tap to record</string>
+    <string name="rec_tap_to_stop">Tap to stop</string>
+    <string name="rec_start_recording">Start recording</string>
+    <string name="rec_stop_recording">Stop recording</string>
+
+    <string name="rec_error_stt_unavailable">Speech recognition unavailable on this device</string>
+    <string name="rec_error_mic_required">Microphone access required</string>
+
+    <string name="rec_fab_search">Search</string>
+    <string name="rec_fab_favorites">Favorites</string>
+    <string name="rec_fab_settings">Settings</string>
+
+    <string name="rec_polarity_positive">positive</string>
+    <string name="rec_polarity_negative">negative</string>
+    <string name="rec_polarity_neutral">neutral</string>
+
+    <string name="rec_card_play">Play</string>
+    <string name="rec_card_played">Played</string>
+    <string name="rec_card_stop">Stop</string>
+    <string name="rec_card_bookmark">Bookmark</string>
+    <string name="rec_card_bookmarked">Bookmarked</string>
+    <string name="rec_card_play_desc">Play %1$s</string>
+    <string name="rec_card_stop_desc">Stop %1$s</string>
+    <string name="rec_card_bookmark_desc">Bookmark %1$s</string>
+    <string name="rec_card_unbookmark_desc">Remove bookmark from %1$s</string>
+    <!-- %1$s = clip title, %2$s = category, %3$d = match percentage -->
+    <string name="rec_card_accessibility">%1$s, %2$s, match %3$d percent</string>
+</resources>

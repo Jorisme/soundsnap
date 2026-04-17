@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="set_title">Instellingen</string>
+    <string name="set_language">Taal</string>
+    <string name="set_lang_dutch">Nederlands</string>
+    <string name="set_lang_english">Engels</string>
+    <string name="set_mic_sensitivity">Microfoongevoeligheid</string>
+    <string name="set_playback_volume">Afspeelvolume</string>
+    <!-- %1$d = slider percentage 0..100 -->
+    <string name="set_percent">%1$d%%</string>
+</resources>

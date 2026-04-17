@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SoundSnap</string>
+    <string name="home_title">SoundSnap</string>
+    <string name="settings_title">Settings</string>
+    <string name="favorites_title">Favorites</string>
+    <string name="record_button">Record</string>
+    <string name="search_hint">Search sounds</string>
+    <string name="splash_tagline">AI-powered sound suggestions</string>
+</resources>

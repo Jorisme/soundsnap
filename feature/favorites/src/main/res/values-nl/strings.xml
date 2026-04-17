@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fav_empty_title">Nog geen favorieten</string>
+    <string name="fav_empty_subtitle">Tik op het hartje bij een geluid om het hier te bewaren.</string>
+</resources>

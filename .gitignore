@@ -1,0 +1,67 @@
+# ---- IDE / OS cruft ----
+*.iml
+*.ipr
+*.iws
+.idea/
+.vscode/
+.fleet/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---- Gradle + Android build outputs ----
+.gradle
+.gradletasknamecache
+build/
+**/build/
+/buildSrc/build/
+captures/
+.externalNativeBuild
+.cxx
+*.apk
+*.aab
+*.ap_
+*.aar
+*.dex
+!gradle/wrapper/gradle-wrapper.jar
+
+# ---- Local SDK paths + secrets (NEVER commit) ----
+local.properties
+*.keystore
+*.jks
+keystore.properties
+google-services.json
+gradle.properties.local
+
+# ---- Logs / crash dumps ----
+*.log
+*.hprof
+hs_err_pid*
+replay_pid*
+
+# ---- KSP / kapt generated ----
+**/generated/
+# but keep Room schemas under /data/schemas
+!/data/schemas/
+
+# ---- Python tooling (scripts/convert_embedder.py etc.) ----
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+.env
+
+# ---- Claude Code workspace (transcripts, session state) ----
+.claude/
+
+# ---- Android Forge plugin cache ----
+.android-forge-versions-cache
+
+# ---- OMC ephemeral state — not versioned ----
+.omc/notepad.md
+.omc/state/
+.omc/sessions/
+.omc/*-state.json
+.omc/plans/draft-*.md
+# but .omc/*.md reports, .omc/plans/*.md, and .omc/*.png evidence ARE versioned
