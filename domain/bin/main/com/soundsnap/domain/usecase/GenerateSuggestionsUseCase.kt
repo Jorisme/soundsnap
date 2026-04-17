@@ -1,5 +1,6 @@
 package com.soundsnap.domain.usecase
 
+import com.soundsnap.domain.model.AudioCategory
 import com.soundsnap.domain.model.ContextAnalysis
 import com.soundsnap.domain.model.Suggestion
 import com.soundsnap.domain.repository.SuggestionRepository
@@ -23,6 +24,7 @@ class GenerateSuggestionsUseCase @Inject constructor(
         sessionId: Long,
         excludeClipIds: Set<Long> = emptySet(),
         limit: Int = 5,
+        allowedCategories: Set<AudioCategory> = emptySet(),
     ): Flow<Result<List<Suggestion>>> = flow {
         val result = runCatching {
             repository.generateSuggestions(
@@ -30,6 +32,7 @@ class GenerateSuggestionsUseCase @Inject constructor(
                 sessionId = sessionId,
                 excludeClipIds = excludeClipIds,
                 limit = limit,
+                allowedCategories = allowedCategories,
             )
         }
         emit(result)

@@ -1,12 +1,19 @@
 package com.soundsnap.feature.recording
 
 import android.Manifest
+import android.app.Activity
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
+import android.provider.Settings
+import android.widget.Toast
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.core.app.ActivityCompat
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.RepeatMode
@@ -33,14 +40,17 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -49,6 +59,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -64,7 +75,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.soundsnap.domain.model.Polarity
 
@@ -77,16 +88,53 @@ fun HomeScreen(
     onNavigateToSearch: () -> Unit,
     onNavigateToFavorites: () -> Unit,
     onNavigateToSettings: () -> Unit,
+    onNavigateToHistory: () -> Unit = {},
     viewModel: HomeScreenViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
+    // FR-009 Sprint 5 item 5.3b — one-shot warning toast + "Continue?" dialog.
+    val autoStopWarning = stringResource(R.string.rec_autostop_warning)
+    LaunchedEffect(state.autoStopWarningPending) {
+        if (state.autoStopWarningPending) {
+            Toast.makeText(context, autoStopWarning, Toast.LENGTH_LONG).show()
+            viewModel.onAutoStopWarningShown()
+        }
+    }
+
+    // FR-013 Sprint 5 item 5.5 — runtime permission + rationale modal.
+    //
+    // State lives in the Composable (not the VM) because all three read paths —
+    // `checkSelfPermission`, `shouldShowRequestPermissionRationale`, and the
+    // system settings deep-link Intent — are Activity-bound, not domain logic.
+    // The VM already exposes `permissionDenied` via [onPermissionResult] and
+    // that's enough for the error banner below the record button.
+    var rationaleVisible by remember { mutableStateOf(false) }
+    var permanentlyDenied by remember { mutableStateOf(false) }
+    var hasAttempted by remember { mutableStateOf(false) }
+
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
     ) { granted ->
         viewModel.onPermissionResult(granted)
-        if (granted) viewModel.onRecordTap()
+        hasAttempted = true
+        if (granted) {
+            rationaleVisible = false
+            permanentlyDenied = false
+            viewModel.onRecordTap()
+        } else {
+            val activity = context as? Activity
+            val canAskAgain = activity?.let {
+                ActivityCompat.shouldShowRequestPermissionRationale(it, Manifest.permission.RECORD_AUDIO)
+            } ?: true
+            // First deny → canAskAgain == true (rationale should be shown).
+            // User checked "Don't ask again" → canAskAgain == false AFTER at
+            // least one attempt. Before the first attempt, canAskAgain is also
+            // false on some devices — that's why we gate on `hasAttempted`.
+            permanentlyDenied = !canAskAgain
+            rationaleVisible = true
+        }
     }
 
     // Sprint-3 debug hook. Enabled only when the app was built with
@@ -127,8 +175,20 @@ fun HomeScreen(
             viewModel.onPermissionResult(true)
             viewModel.onRecordTap()
         } else {
-            permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+            // FR-013: show rationale modal BEFORE the system prompt. The
+            // modal's "Allow access" button launches the system prompt; on
+            // deny the modal stays up with "Try again" (or swaps to "Open
+            // system settings" if permanently denied).
+            rationaleVisible = true
         }
+    }
+
+    fun openAppSettings() {
+        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+            data = Uri.fromParts("package", context.packageName, null)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        runCatching { context.startActivity(intent) }
     }
 
     Scaffold(
@@ -187,12 +247,79 @@ fun HomeScreen(
                     modifier = Modifier.semantics { testTag = "fab_favorites" },
                 ) { Icon(Icons.Filled.Favorite, contentDescription = stringResource(R.string.rec_fab_favorites)) }
                 FloatingActionButton(
+                    onClick = onNavigateToHistory,
+                    modifier = Modifier.semantics { testTag = "fab_history" },
+                ) { Icon(Icons.Filled.History, contentDescription = stringResource(R.string.rec_fab_history)) }
+                FloatingActionButton(
                     onClick = onNavigateToSettings,
                     modifier = Modifier.semantics { testTag = "fab_settings" },
                 ) { Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.rec_fab_settings)) }
             }
             Spacer(Modifier.height(24.dp))
         }
+    }
+
+    if (state.autoStopPromptVisible) {
+        AlertDialog(
+            onDismissRequest = { /* non-dismissable — user must pick Extend or Stop */ },
+            title = { Text(stringResource(R.string.rec_autostop_prompt_title)) },
+            text = { Text(stringResource(R.string.rec_autostop_prompt_body)) },
+            confirmButton = {
+                TextButton(onClick = { viewModel.onAutoStopExtend() }) {
+                    Text(stringResource(R.string.rec_autostop_extend))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { viewModel.onAutoStopPromptStop() }) {
+                    Text(stringResource(R.string.rec_autostop_stop))
+                }
+            },
+        )
+    }
+
+    // FR-013 Sprint 5 item 5.5 — permission rationale modal.
+    if (rationaleVisible) {
+        AlertDialog(
+            onDismissRequest = { rationaleVisible = false },
+            title = { Text(stringResource(R.string.rec_perm_title)) },
+            text = {
+                Text(
+                    if (permanentlyDenied) {
+                        stringResource(R.string.rec_perm_permanent_body)
+                    } else {
+                        stringResource(R.string.rec_perm_body)
+                    },
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        if (permanentlyDenied) {
+                            rationaleVisible = false
+                            openAppSettings()
+                        } else {
+                            permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                        }
+                    },
+                    modifier = Modifier.semantics { testTag = "perm_primary" },
+                ) {
+                    Text(
+                        stringResource(
+                            when {
+                                permanentlyDenied -> R.string.rec_perm_open_settings
+                                hasAttempted -> R.string.rec_perm_try_again
+                                else -> R.string.rec_perm_allow
+                            },
+                        ),
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { rationaleVisible = false }) {
+                    Text(stringResource(R.string.rec_perm_not_now))
+                }
+            },
+        )
     }
 }
 

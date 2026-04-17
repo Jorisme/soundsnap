@@ -32,7 +32,7 @@ private const val TAG = "SoundSnapSTT"
  */
 @Singleton
 class AndroidSpeechRecognitionDataSource @Inject constructor(
-    @ApplicationContext private val context: Context,
+    @param:ApplicationContext private val context: Context,
 ) : SpeechRecognitionDataSource {
 
     private val mainHandler = Handler(Looper.getMainLooper())

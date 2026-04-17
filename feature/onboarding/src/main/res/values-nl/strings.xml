@@ -3,4 +3,19 @@
     <string name="onb_welcome">Welkom bij SoundSnap</string>
     <string name="onb_subtitle">Houd de microfoon vast, praat, en wij stellen het perfecte geluid voor.</string>
     <string name="onb_get_started">Aan de slag</string>
+    <!-- FR-014 Sprint 5 item 5.6 -->
+    <string name="onb_privacy_notice">Audio wordt direct on-device verwerkt door ML Kit STT en nooit opgeslagen.</string>
+
+    <!-- Sprint 5 item 5.2 -->
+    <string name="onb_model_title">Spraakmodel downloaden</string>
+    <string name="onb_model_body">SoundSnap haalt het on-device AI-model op zodat suggesties begrijpen wat je zegt. Dit gebeurt één keer; daarna werkt de app offline.</string>
+    <string name="onb_model_preparing">Voorbereiden…</string>
+    <!-- %1$s = gedownload, %2$s = totaal -->
+    <string name="onb_model_progress">%1$s van %2$s</string>
+    <string name="onb_model_verifying">Verifiëren…</string>
+    <string name="onb_model_ready">Klaar.</string>
+    <!-- %1$s = foutmelding -->
+    <string name="onb_model_error">Download mislukt: %1$s</string>
+    <string name="onb_model_retry">Opnieuw proberen</string>
+    <string name="onb_model_skip_offline">Lite-matching gebruiken</string>
 </resources>

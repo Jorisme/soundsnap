@@ -22,7 +22,7 @@ import com.soundsnap.data.db.entity.SuggestionEntity
         SuggestionEntity::class,
         AudioPlaybackEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -35,5 +35,21 @@ abstract class SoundSnapDatabase : RoomDatabase() {
 
     companion object {
         const val DATABASE_NAME = "soundsnap.db"
+
+        /**
+         * Sprint 5 item 5.1 — v1→v2: add `embedding_model_version` column
+         * to `audio_clips`. Non-destructive; existing rows default to
+         * the stopgap `HashBucketTextEmbedder` id. Next library sync
+         * detects the mismatch and re-embeds.
+         */
+        val MIGRATION_1_2 = object : androidx.room.migration.Migration(1, 2) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE audio_clips " +
+                        "ADD COLUMN embedding_model_version TEXT NOT NULL " +
+                        "DEFAULT 'hash-bucket-v1-placeholder'",
+                )
+            }
+        }
     }
 }

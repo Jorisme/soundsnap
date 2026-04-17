@@ -40,4 +40,32 @@ interface RecordingSessionDao {
 
     @Query("UPDATE recording_sessions SET transcript_segments = :segmentsJson WHERE id = :id")
     suspend fun updateTranscriptSegments(id: Long, segmentsJson: String)
+
+    /** FR-014 Sprint 5 item 5.6 — total recorded-session rows. */
+    @Query("SELECT COUNT(*) FROM recording_sessions")
+    fun observeCount(): Flow<Int>
+
+    /**
+     * FR-014 Sprint 5 item 5.6 — total bytes used by transcript + segmented
+     * transcript storage. Matches what "Your data" shows the user; computed
+     * server-side so the UI doesn't pull full rows.
+     */
+    @Query(
+        """
+        SELECT COALESCE(SUM(
+            LENGTH(COALESCE(transcript, '')) +
+            LENGTH(COALESCE(transcript_segments, ''))
+        ), 0)
+        FROM recording_sessions
+        """,
+    )
+    fun observeTranscriptBytes(): Flow<Long>
+
+    /**
+     * FR-014 Sprint 5 item 5.6 — "Clear transcripts" action. Removes all
+     * recording sessions; the `suggestions` rows that reference them are
+     * cascaded via the entity's foreign-key constraint.
+     */
+    @Query("DELETE FROM recording_sessions")
+    suspend fun deleteAll()
 }

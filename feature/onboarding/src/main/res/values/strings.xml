@@ -3,4 +3,19 @@
     <string name="onb_welcome">Welcome to SoundSnap</string>
     <string name="onb_subtitle">Hold the mic, talk, and we\'ll suggest the perfect sound.</string>
     <string name="onb_get_started">Get Started</string>
+    <!-- FR-014 Sprint 5 item 5.6 — verbatim on-device notice -->
+    <string name="onb_privacy_notice">Audio is streamed directly to on-device ML Kit STT and never stored.</string>
+
+    <!-- Sprint 5 item 5.2 — first-launch model download -->
+    <string name="onb_model_title">Downloading voice model</string>
+    <string name="onb_model_body">SoundSnap is fetching the on-device AI model so suggestions understand what you say. This happens once; after today the app works offline.</string>
+    <string name="onb_model_preparing">Preparing…</string>
+    <!-- %1$s = downloaded (e.g. "4.2 MB"), %2$s = total (e.g. "25.1 MB" or "?") -->
+    <string name="onb_model_progress">%1$s of %2$s</string>
+    <string name="onb_model_verifying">Verifying…</string>
+    <string name="onb_model_ready">Ready.</string>
+    <!-- %1$s = error message from the downloader -->
+    <string name="onb_model_error">Download failed: %1$s</string>
+    <string name="onb_model_retry">Try again</string>
+    <string name="onb_model_skip_offline">Use lite matching</string>
 </resources>

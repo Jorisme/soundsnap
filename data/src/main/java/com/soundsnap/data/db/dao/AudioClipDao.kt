@@ -53,4 +53,37 @@ interface AudioClipDao {
         "UPDATE audio_clips SET embedding_vector = :vector, popularity_updated_at = :now WHERE id = :id"
     )
     suspend fun updateEmbedding(id: Long, vector: ByteArray, now: Long)
+
+    /**
+     * Sprint 5 item 5.2 — set embedding + record which model produced it.
+     * Used by [LibrarySeeder] after a model-version switch to re-embed
+     * the catalog with the newly-active [TextEmbedder].
+     */
+    @Query(
+        """
+        UPDATE audio_clips
+        SET embedding_vector = :vector,
+            embedding_model_version = :modelVersion,
+            popularity_updated_at = :now
+        WHERE id = :id
+        """,
+    )
+    suspend fun updateEmbeddingWithVersion(
+        id: Long,
+        vector: ByteArray,
+        modelVersion: String,
+        now: Long,
+    )
+
+    /**
+     * Sprint 5 item 5.2 — rows whose embedding was produced by a different
+     * model than the one currently active. The seeder re-embeds these on
+     * the next library sync so the whole catalog shares one vector space.
+     */
+    @Query("SELECT * FROM audio_clips WHERE embedding_model_version != :currentVersion")
+    suspend fun getClipsWithStaleEmbedding(currentVersion: String): List<AudioClipEntity>
+
+    /** FR-014 Sprint 5 item 5.6 — total clips currently cached in the library. */
+    @Query("SELECT COUNT(*) FROM audio_clips")
+    fun observeCount(): Flow<Int>
 }

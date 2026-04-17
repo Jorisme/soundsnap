@@ -23,7 +23,9 @@ object DatabaseModule {
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): SoundSnapDatabase =
         Room.databaseBuilder(context, SoundSnapDatabase::class.java, SoundSnapDatabase.DATABASE_NAME)
-            .fallbackToDestructiveMigration()
+            .addMigrations(SoundSnapDatabase.MIGRATION_1_2)
+            // Kept as a safety net; proper migrations are registered above.
+            .fallbackToDestructiveMigration(dropAllTables = true)
             .build()
 
     @Provides fun provideAudioClipDao(db: SoundSnapDatabase): AudioClipDao = db.audioClipDao()

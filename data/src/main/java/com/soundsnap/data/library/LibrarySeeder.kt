@@ -40,7 +40,7 @@ private val Context.librarySeedDataStore by preferencesDataStore(name = "library
  */
 @Singleton
 class LibrarySeeder @Inject constructor(
-    @ApplicationContext private val context: Context,
+    @param:ApplicationContext private val context: Context,
     private val audioClipDao: AudioClipDao,
     private val embedder: TextEmbedder,
 ) {
@@ -56,9 +56,41 @@ class LibrarySeeder @Inject constructor(
         if (alreadySeeded) {
             Log.d(TAG, "library_seeded=true — skipping")
             backfillEmbeddingsIfNeeded()
+            reembedStaleIfNeeded()
             return 0
         }
         return seed()
+    }
+
+    /**
+     * Sprint 5 item 5.2 — on the first boot AFTER the TFLite model download
+     * completes, the active [TextEmbedder]'s `modelVersion` will differ
+     * from every persisted row (all seeded under `hash-bucket-v1-placeholder`
+     * or a prior version). Re-embed everything so the vector space stays
+     * consistent for the ranking engine. Idempotent: subsequent boots
+     * return 0 once all rows carry the current version.
+     */
+    suspend fun reembedStaleIfNeeded(): Int {
+        val current = embedder.modelVersion
+        val stale = audioClipDao.getClipsWithStaleEmbedding(current)
+        if (stale.isEmpty()) return 0
+        val now = System.currentTimeMillis()
+        for (row in stale) {
+            val vec = embedder.embed(embeddingSource(row))
+            val bytes = converters.floatListToBytes(vec.toList()) ?: continue
+            audioClipDao.updateEmbeddingWithVersion(row.id, bytes, current, now)
+        }
+        Log.i(TAG, "library_reembed clips=${stale.size} -> $current")
+        return stale.size
+    }
+
+    /**
+     * FR-014 Sprint 5 item 5.6 — wipes the `library_seeded` flag so that the
+     * next call to [seedIfNeeded] re-runs the full seed. Used by the "Reset
+     * app" action; safe to call at any time.
+     */
+    suspend fun clearSeededFlag() {
+        context.librarySeedDataStore.edit { it.remove(seededKey) }
     }
 
     /** Force-seeds regardless of the flag. Used by tests + the initial path. */
@@ -85,14 +117,13 @@ class LibrarySeeder @Inject constructor(
         val missing = audioClipDao.getClipsMissingEmbedding()
         if (missing.isEmpty()) return 0
         val now = System.currentTimeMillis()
+        val current = embedder.modelVersion
         for (row in missing) {
             val vec = embedder.embed(embeddingSource(row))
-            val bytes = converters.floatListToBytes(vec.toList())
-            if (bytes != null) {
-                audioClipDao.updateEmbedding(row.id, bytes, now)
-            }
+            val bytes = converters.floatListToBytes(vec.toList()) ?: continue
+            audioClipDao.updateEmbeddingWithVersion(row.id, bytes, current, now)
         }
-        Log.i(TAG, "library_backfill embeddings=${missing.size}")
+        Log.i(TAG, "library_backfill embeddings=${missing.size} version=$current")
         return missing.size
     }
 
@@ -158,7 +189,11 @@ class LibrarySeeder @Inject constructor(
             val vec = embedder.embed(embeddingSource(this))
             val bytes = converters.floatListToBytes(vec.toList())
             val now = System.currentTimeMillis()
-            return copy(embeddingVector = bytes, popularityUpdatedAt = now)
+            return copy(
+                embeddingVector = bytes,
+                embeddingModelVersion = embedder.modelVersion,
+                popularityUpdatedAt = now,
+            )
         }
     }
 }

@@ -34,6 +34,14 @@ interface AudioPlayer {
     /** Stop the current clip (if any) and reset progress to 0f. */
     fun stop()
 
+    /**
+     * FR-011 Sprint 5 item 5.4 — set the playback volume multiplier.
+     * Valid range is 0f..1f inclusive; values outside are clamped.
+     * Applies immediately if a clip is playing, and persists across
+     * subsequent [play] calls until changed.
+     */
+    fun setVolume(volume: Float)
+
     /** Free underlying resources. Safe to call multiple times. */
     fun release()
 }

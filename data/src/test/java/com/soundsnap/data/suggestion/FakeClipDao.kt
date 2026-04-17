@@ -4,6 +4,7 @@ import com.soundsnap.data.db.dao.AudioClipDao
 import com.soundsnap.data.db.entity.AudioClipEntity
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
 
 /**
  * Tiny stub for [AudioClipDao] used by [DefaultSuggestionEngineTest]. The
@@ -30,4 +31,23 @@ class FakeClipDao(
             if (it.id == id) it.copy(embeddingVector = vector, popularityUpdatedAt = now) else it
         }
     }
+    override suspend fun updateEmbeddingWithVersion(
+        id: Long,
+        vector: ByteArray,
+        modelVersion: String,
+        now: Long,
+    ) {
+        state.value = state.value.map {
+            if (it.id == id) {
+                it.copy(
+                    embeddingVector = vector,
+                    embeddingModelVersion = modelVersion,
+                    popularityUpdatedAt = now,
+                )
+            } else it
+        }
+    }
+    override suspend fun getClipsWithStaleEmbedding(currentVersion: String): List<AudioClipEntity> =
+        state.value.filter { it.embeddingModelVersion != currentVersion }
+    override fun observeCount(): Flow<Int> = state.map { it.size }
 }

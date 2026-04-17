@@ -22,7 +22,7 @@ import androidx.compose.material.icons.filled.FormatQuote
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
-import androidx.compose.material.icons.filled.VolumeUp
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Card
@@ -73,7 +73,7 @@ fun SuggestionCard(
     val icon: ImageVector = when (state.category) {
         AudioCategory.MUSIC -> Icons.Filled.MusicNote
         AudioCategory.QUOTE -> Icons.Filled.FormatQuote
-        AudioCategory.SFX -> Icons.Filled.VolumeUp
+        AudioCategory.SFX -> Icons.AutoMirrored.Filled.VolumeUp
         AudioCategory.MEME -> Icons.Filled.EmojiEmotions
     }
     val matchPct = (state.matchScore * 100f).toInt().coerceIn(0, 100)

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hist_title">Geschiedenis</string>
+    <string name="hist_empty_title">Nog geen sessies</string>
+    <string name="hist_empty_subtitle">Tik op de microfoon op Home om je eerste sessie op te nemen.</string>
+    <string name="hist_error_load">Kon geschiedenis niet laden: %1$s</string>
+    <string name="hist_error_delete">Verwijderen mislukt: %1$s</string>
+    <string name="hist_item_subtitle">%1$s · %2$d suggesties · %3$d afspelingen</string>
+    <string name="hist_item_duration_sec">%1$ds</string>
+    <string name="hist_item_duration_min">%1$d:%2$02d</string>
+    <string name="hist_delete">Verwijderen</string>
+    <string name="hist_delete_confirm_title">Deze sessie verwijderen?</string>
+    <string name="hist_delete_confirm_body">Het transcript en de bijbehorende suggesties worden permanent van dit apparaat verwijderd.</string>
+    <string name="hist_cancel">Annuleren</string>
+
+    <string name="hist_detail_title">Sessie</string>
+    <string name="hist_detail_loading">Laden…</string>
+    <string name="hist_detail_not_found">Sessie niet gevonden.</string>
+    <string name="hist_detail_metadata">%1$s · %2$s · %3$d suggesties · %4$d afspelingen</string>
+    <string name="hist_detail_transcript_heading">Transcript</string>
+    <string name="hist_detail_no_transcript">Geen transcript opgeslagen.</string>
+
+    <string name="hist_export">Exporteren</string>
+    <string name="hist_export_json">Exporteer als JSON</string>
+    <string name="hist_export_text">Exporteer als platte tekst</string>
+    <string name="hist_export_share_title">Sessie-export delen</string>
+    <string name="hist_export_subject">SoundSnap-sessie %1$d</string>
+</resources>

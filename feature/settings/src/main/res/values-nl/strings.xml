@@ -8,4 +8,54 @@
     <string name="set_playback_volume">Afspeelvolume</string>
     <!-- %1$d = slider percentage 0..100 -->
     <string name="set_percent">%1$d%%</string>
+
+    <!-- FR-011 Sprint 5 item 5.4 -->
+    <string name="set_category_filters">Categorieën voor suggesties</string>
+    <string name="set_category_filters_hint">Tik om toe te voegen; alles leeg laten = alle categorieën.</string>
+    <string name="set_cat_music">Muziek</string>
+    <string name="set_cat_quote">Quote</string>
+    <string name="set_cat_sfx">Effect</string>
+    <string name="set_cat_meme">Meme</string>
+
+    <!-- FR-009 / FR-011 Sprint 5 item 5.4 -->
+    <string name="set_auto_stop">Opname automatisch stoppen na</string>
+    <!-- %1$d = minuten -->
+    <string name="set_auto_stop_minutes">%1$d min</string>
+
+    <!-- FR-013 Sprint 5 item 5.5 -->
+    <string name="set_mic_permission">Microfoontoegang</string>
+    <string name="set_mic_perm_granted">Verleend</string>
+    <string name="set_mic_perm_denied">Geweigerd</string>
+    <string name="set_mic_perm_request">Aanvragen</string>
+    <string name="set_mic_perm_retry">Opnieuw aanvragen</string>
+    <string name="set_mic_perm_open_settings">Open systeeminstellingen</string>
+
+    <!-- FR-014 Sprint 5 item 5.6 -->
+    <string name="set_your_data">Mijn gegevens</string>
+    <string name="set_on_device_notice">Audio wordt direct on-device verwerkt door ML Kit STT en nooit opgeslagen.</string>
+    <!-- %1$d = aantal -->
+    <string name="set_stat_sessions">Sessies opgeslagen: %1$d</string>
+    <!-- %1$s = bytes (bv. "1,2 KB") -->
+    <string name="set_stat_transcript_size">Transcriptopslag: %1$s</string>
+    <!-- %1$d = aantal -->
+    <string name="set_stat_favorites">Favorieten: %1$d</string>
+    <!-- %1$d = aantal -->
+    <string name="set_stat_clips">Clips gecached: %1$d</string>
+    <string name="set_clear_transcripts">Wis transcripten</string>
+    <string name="set_clear_transcripts_title">Alle transcripten wissen?</string>
+    <string name="set_clear_transcripts_body">Dit verwijdert elke opnamesessie en bijbehorende suggesties. Favorieten en gecachte clips blijven behouden.</string>
+    <string name="set_clear_transcripts_confirm">Wissen</string>
+    <string name="set_reset_app">Reset app</string>
+    <string name="set_reset_app_title">App resetten?</string>
+    <string name="set_reset_app_body">Dit wist alle sessies, favorieten, geschiedenis, voorkeuren en herlaadt de bibliotheek. Niet ongedaan te maken.</string>
+    <string name="set_reset_app_confirm">Resetten</string>
+    <string name="set_cancel">Annuleren</string>
+    <string name="set_privacy_policy">Privacyverklaring</string>
+    <string name="set_privacy_boilerplate_warning">Concept — niet door jurist gereviewed.</string>
+    <string name="set_privacy_back">Terug</string>
+
+    <!-- Byte-suffixen -->
+    <string name="set_bytes_b">B</string>
+    <string name="set_bytes_kb">KB</string>
+    <string name="set_bytes_mb">MB</string>
 </resources>

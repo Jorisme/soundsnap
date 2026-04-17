@@ -4,6 +4,7 @@ import com.soundsnap.data.db.dao.SuggestionDao
 import com.soundsnap.data.mapper.toDomain
 import com.soundsnap.data.mapper.toEntity
 import com.soundsnap.data.suggestion.SuggestionEngine
+import com.soundsnap.domain.model.AudioCategory
 import com.soundsnap.domain.model.ContextAnalysis
 import com.soundsnap.domain.model.Suggestion
 import com.soundsnap.domain.repository.SuggestionRepository
@@ -37,12 +38,14 @@ class SuggestionRepositoryImpl @Inject constructor(
         sessionId: Long,
         excludeClipIds: Set<Long>,
         limit: Int,
+        allowedCategories: Set<AudioCategory>,
     ): List<Suggestion> {
         val ranked = suggestionEngine.rank(
             context = context,
             sessionId = sessionId,
             excludeClipIds = excludeClipIds,
             limit = limit,
+            allowedCategories = allowedCategories,
         )
         if (ranked.isEmpty()) return emptyList()
         val now = System.currentTimeMillis()

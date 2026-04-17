@@ -14,8 +14,15 @@
     <string name="rec_error_stt_unavailable">Spraakherkenning niet beschikbaar op dit apparaat</string>
     <string name="rec_error_mic_required">Microfoontoegang vereist</string>
 
+    <string name="rec_autostop_warning">Opname stopt over 3 minuten automatisch.</string>
+    <string name="rec_autostop_prompt_title">Doorgaan met opnemen?</string>
+    <string name="rec_autostop_prompt_body">Je neemt al 30 minuten op. Tik op Verlengen voor 10 minuten extra, of op Stop om af te sluiten.</string>
+    <string name="rec_autostop_extend">Verlengen (+10 min)</string>
+    <string name="rec_autostop_stop">Nu stoppen</string>
+
     <string name="rec_fab_search">Zoeken</string>
     <string name="rec_fab_favorites">Favorieten</string>
+    <string name="rec_fab_history">Geschiedenis</string>
     <string name="rec_fab_settings">Instellingen</string>
 
     <string name="rec_polarity_positive">positief</string>
@@ -33,4 +40,13 @@
     <string name="rec_card_unbookmark_desc">Verwijder bladwijzer van %1$s</string>
     <!-- %1$s = clip title, %2$s = category, %3$d = match percentage -->
     <string name="rec_card_accessibility">%1$s, %2$s, match %3$d procent</string>
+
+    <!-- FR-013 Sprint 5 item 5.5 -->
+    <string name="rec_perm_title">Microfoontoegang</string>
+    <string name="rec_perm_body">SoundSnap heeft je microfoon nodig om te transcriberen wat je zegt — volledig op je toestel. Audio wordt nooit opgenomen, geüpload of gedeeld.</string>
+    <string name="rec_perm_allow">Toegang geven</string>
+    <string name="rec_perm_try_again">Opnieuw proberen</string>
+    <string name="rec_perm_open_settings">Open instellingen</string>
+    <string name="rec_perm_not_now">Niet nu</string>
+    <string name="rec_perm_permanent_body">Microfoontoegang staat uit. Open de systeeminstellingen om toegang te geven en keer terug naar SoundSnap.</string>
 </resources>

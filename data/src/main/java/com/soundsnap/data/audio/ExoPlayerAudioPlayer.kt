@@ -46,7 +46,7 @@ private const val PROGRESS_POLL_MS = 75L
  */
 @Singleton
 class ExoPlayerAudioPlayer @Inject constructor(
-    @ApplicationContext private val context: Context,
+    @param:ApplicationContext private val context: Context,
 ) : AudioPlayer {
 
     private val _state = MutableStateFlow(PlaybackState.IDLE)
@@ -112,6 +112,7 @@ class ExoPlayerAudioPlayer @Inject constructor(
             _progress.value = 0f
             p.setMediaItem(MediaItem.fromUri(uri))
             p.prepare()
+            p.volume = currentVolume
             p.playWhenReady = true
             startProgressPolling()
         }
@@ -125,6 +126,21 @@ class ExoPlayerAudioPlayer @Inject constructor(
             _progress.value = 0f
             _state.value = PlaybackState.IDLE
         }
+    }
+
+    /**
+     * Latest volume set via [setVolume]. Applied both immediately to the
+     * live player (if any) and to every subsequent [play] call — Media3's
+     * `Interpolator` resets certain per-play mixers, so we re-apply on
+     * prepare().
+     */
+    @Volatile
+    private var currentVolume: Float = 1f
+
+    override fun setVolume(volume: Float) {
+        val clamped = volume.coerceIn(0f, 1f)
+        currentVolume = clamped
+        scope.launch { player?.volume = clamped }
     }
 
     override fun release() {

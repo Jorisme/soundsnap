@@ -48,6 +48,16 @@ data class AudioClipEntity(
     @ColumnInfo(name = "embedding_vector")
     val embeddingVector: ByteArray?,
 
+    /**
+     * Sprint 5 item 5.1 — opaque id of the embedder that produced
+     * [embeddingVector]. `"hash-bucket-v1-placeholder"` marks rows that
+     * predate the TFLite embedder; callers detect the mismatch and
+     * re-embed on the next library sync. Defaulting to the stopgap
+     * value keeps existing Sprint-1..4 rows valid after the schema bump.
+     */
+    @ColumnInfo(name = "embedding_model_version", defaultValue = "hash-bucket-v1-placeholder")
+    val embeddingModelVersion: String = "hash-bucket-v1-placeholder",
+
     @ColumnInfo(name = "popularity_score", defaultValue = "0.5")
     val popularityScore: Float = 0.5f,
 
@@ -77,6 +87,7 @@ data class AudioClipEntity(
             durationMs == other.durationMs &&
             filePath == other.filePath &&
             (embeddingVector?.contentEquals(other.embeddingVector) ?: (other.embeddingVector == null)) &&
+            embeddingModelVersion == other.embeddingModelVersion &&
             popularityScore == other.popularityScore &&
             popularityUpdatedAt == other.popularityUpdatedAt &&
             createdAt == other.createdAt &&
@@ -94,6 +105,7 @@ data class AudioClipEntity(
         result = 31 * result + durationMs
         result = 31 * result + filePath.hashCode()
         result = 31 * result + (embeddingVector?.contentHashCode() ?: 0)
+        result = 31 * result + embeddingModelVersion.hashCode()
         result = 31 * result + popularityScore.hashCode()
         result = 31 * result + popularityUpdatedAt.hashCode()
         result = 31 * result + createdAt.hashCode()

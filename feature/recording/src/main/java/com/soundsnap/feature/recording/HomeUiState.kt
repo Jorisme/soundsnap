@@ -28,6 +28,19 @@ data class HomeUiState(
     val playingClipId: Long? = null,
     /** FR-006: current playback progress 0f..1f (0f when idle). */
     val playbackProgress: Float = 0f,
+    /**
+     * FR-009 Sprint 5 item 5.3b — true while a one-shot "recording
+     * auto-stops in 3 minutes" toast is pending on the UI. Flip back to
+     * false via [HomeScreenViewModel.onAutoStopWarningShown] after
+     * rendering.
+     */
+    val autoStopWarningPending: Boolean = false,
+    /**
+     * FR-009 Sprint 5 item 5.3b — true when the 30-minute "Continue
+     * recording?" dialog should be shown. User must either extend or
+     * stop; timeout triggers auto-stop internally.
+     */
+    val autoStopPromptVisible: Boolean = false,
 )
 
 /**

@@ -60,6 +60,7 @@ class HomeScreenViewModelTest {
     private lateinit var suggestionRepo: SuggestionRepository
     private lateinit var audioRepo: AudioRepository
     private lateinit var favoriteRepo: FavoriteRepository
+    private lateinit var settingsRepo: com.soundsnap.domain.repository.SettingsRepository
 
     /**
      * Tracks the VM + fake STT created by [vm] so [tearDown] can cancel
@@ -78,6 +79,7 @@ class HomeScreenViewModelTest {
         suggestionRepo = mockk(relaxUnitFun = true)
         audioRepo = mockk(relaxUnitFun = true)
         favoriteRepo = mockk(relaxUnitFun = true)
+        settingsRepo = mockk(relaxUnitFun = true)
         analyzer = HeuristicContextAnalyzer()
 
         // Default: no suggestions, not bookmarked. Tests can override.
@@ -85,6 +87,10 @@ class HomeScreenViewModelTest {
             suggestionRepo.generateSuggestions(any(), any(), any(), any())
         } returns emptyList()
         coEvery { favoriteRepo.isFavorited(any()) } returns false
+
+        // Settings defaults used by the VM's init-time collectors.
+        io.mockk.every { settingsRepo.volume } returns kotlinx.coroutines.flow.flowOf(0.8f)
+        io.mockk.every { settingsRepo.autoStopMinutes } returns kotlinx.coroutines.flow.flowOf(30)
     }
 
     @After
@@ -131,6 +137,7 @@ class HomeScreenViewModelTest {
     private fun vm(
         stt: FakeSpeechRecognitionDataSource,
         player: FakeAudioPlayer = FakeAudioPlayer(),
+        autoStopConfig: AutoStopConfig = AutoStopConfig(enabled = false),
     ): HomeScreenViewModel {
         currentStt = stt
         currentPlayer = player
@@ -148,6 +155,8 @@ class HomeScreenViewModelTest {
             removeFavoriteUseCase = RemoveFavoriteUseCase(favoriteRepo),
             favoriteRepository = favoriteRepo,
             audioPlayer = player,
+            settingsRepository = settingsRepo,
+            autoStopConfig = autoStopConfig,
             debugTranscriptEvents = emptyFlow(),
         ).also { currentVm = it }
     }
@@ -576,6 +585,180 @@ class HomeScreenViewModelTest {
 
         assertEquals(42L, sut.uiState.value.playingClipId)
         assertEquals(0.42f, sut.uiState.value.playbackProgress, 0.001f)
+    }
+
+    // ----- FR-009 item 5.3b auto-stop timer -----
+
+    private val fastAutoStop = AutoStopConfig(
+        enabled = true,
+        // Do NOT let the VM overwrite these short timings with the
+        // settings-driven minutes at session-start.
+        applySettings = false,
+        warningAfterMs = 100L,
+        promptAfterMs = 200L,
+        graceAfterPromptMs = 50L,
+        extensionMs = 300L,
+    )
+
+    @Test
+    fun autoStopTimer_firesWarning_thenPrompt_thenAutoStops() = runTestWithCleanup {
+        val stt = FakeSpeechRecognitionDataSource()
+        coEvery { repo.create(any()) } returns 70L
+        val sut = vm(stt, autoStopConfig = fastAutoStop)
+        sut.onRecordTap(language = "nl-NL")
+        dispatcher.scheduler.runCurrent()
+
+        assertTrue("recording should be active", sut.uiState.value.isRecording)
+
+        // Advance past the warning deadline; prompt not yet.
+        dispatcher.scheduler.advanceTimeBy(110L)
+        dispatcher.scheduler.runCurrent()
+        assertTrue(sut.uiState.value.autoStopWarningPending)
+        assertFalse(sut.uiState.value.autoStopPromptVisible)
+
+        // Advance past the prompt deadline.
+        dispatcher.scheduler.advanceTimeBy(100L)
+        dispatcher.scheduler.runCurrent()
+        assertTrue(sut.uiState.value.autoStopPromptVisible)
+        assertTrue("still recording until user decides or grace lapses", sut.uiState.value.isRecording)
+
+        // Advance past the grace period → auto-stop fires.
+        dispatcher.scheduler.advanceTimeBy(60L)
+        dispatcher.scheduler.advanceUntilIdle()
+        assertFalse("auto-stop grace lapse should stop recording", sut.uiState.value.isRecording)
+        assertFalse(sut.uiState.value.autoStopPromptVisible)
+    }
+
+    @Test
+    fun onAutoStopExtend_clearsPrompt_andReschedulesTimer() = runTestWithCleanup {
+        val stt = FakeSpeechRecognitionDataSource()
+        coEvery { repo.create(any()) } returns 71L
+        val sut = vm(stt, autoStopConfig = fastAutoStop)
+        sut.onRecordTap(language = "nl-NL")
+        dispatcher.scheduler.runCurrent()
+
+        // Advance to the prompt.
+        dispatcher.scheduler.advanceTimeBy(210L)
+        dispatcher.scheduler.runCurrent()
+        assertTrue(sut.uiState.value.autoStopPromptVisible)
+
+        // Extend.
+        sut.onAutoStopExtend()
+        dispatcher.scheduler.runCurrent()
+        assertFalse(sut.uiState.value.autoStopPromptVisible)
+        assertFalse(sut.uiState.value.autoStopWarningPending)
+        assertTrue("extend must not stop recording", sut.uiState.value.isRecording)
+
+        // The extended timer cycle kicks in after warningAfterMs + extensionMs.
+        dispatcher.scheduler.advanceTimeBy(fastAutoStop.warningAfterMs + fastAutoStop.extensionMs + 10L)
+        dispatcher.scheduler.runCurrent()
+        assertTrue(
+            "extended warning should fire after warning + extension elapsed",
+            sut.uiState.value.autoStopWarningPending,
+        )
+    }
+
+    @Test
+    fun onAutoStopPromptStop_stopsRecordingImmediately() = runTestWithCleanup {
+        val stt = FakeSpeechRecognitionDataSource()
+        coEvery { repo.create(any()) } returns 72L
+        val sut = vm(stt, autoStopConfig = fastAutoStop)
+        sut.onRecordTap(language = "nl-NL")
+        dispatcher.scheduler.runCurrent()
+
+        dispatcher.scheduler.advanceTimeBy(210L)
+        dispatcher.scheduler.runCurrent()
+        assertTrue(sut.uiState.value.autoStopPromptVisible)
+
+        sut.onAutoStopPromptStop()
+        dispatcher.scheduler.advanceUntilIdle()
+        assertFalse(sut.uiState.value.isRecording)
+        assertFalse(sut.uiState.value.autoStopPromptVisible)
+    }
+
+    @Test
+    fun onAutoStopWarningShown_clearsTheOneShotFlag() = runTestWithCleanup {
+        val stt = FakeSpeechRecognitionDataSource()
+        coEvery { repo.create(any()) } returns 73L
+        val sut = vm(stt, autoStopConfig = fastAutoStop)
+        sut.onRecordTap(language = "nl-NL")
+        dispatcher.scheduler.runCurrent()
+
+        dispatcher.scheduler.advanceTimeBy(110L)
+        dispatcher.scheduler.runCurrent()
+        assertTrue(sut.uiState.value.autoStopWarningPending)
+
+        sut.onAutoStopWarningShown()
+        assertFalse(sut.uiState.value.autoStopWarningPending)
+    }
+
+    @Test
+    fun init_collectsVolumeSetting_andPushesIntoAudioPlayer() = runTestWithCleanup {
+        val stt = FakeSpeechRecognitionDataSource()
+        val player = FakeAudioPlayer()
+        io.mockk.every { settingsRepo.volume } returns kotlinx.coroutines.flow.flowOf(0.25f, 0.75f)
+        vm(stt, player)
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(
+            "player should receive every volume update the settings flow emits",
+            listOf(0.25f, 0.75f),
+            player.setVolumeInvocations,
+        )
+    }
+
+    @Test
+    fun autoStop_derivesMinutesFromSettings_when_applySettingsTrue() = runTestWithCleanup {
+        val stt = FakeSpeechRecognitionDataSource()
+        io.mockk.every { settingsRepo.autoStopMinutes } returns kotlinx.coroutines.flow.flowOf(5)
+        coEvery { repo.create(any()) } returns 81L
+
+        val sut = vm(
+            stt,
+            autoStopConfig = AutoStopConfig(
+                enabled = true,
+                applySettings = true, // default, but explicit for the test's intent
+                warningAfterMs = 999_999_999L, // would never fire; ensures we read from settings
+                promptAfterMs = 999_999_999L,
+                graceAfterPromptMs = 50L,
+                extensionMs = 10L,
+            ),
+        )
+        sut.onRecordTap(language = "nl-NL")
+        dispatcher.scheduler.runCurrent()
+
+        // 5 min = 300_000 ms; warn 3 min before = 120_000 ms.
+        dispatcher.scheduler.advanceTimeBy(120_001L)
+        dispatcher.scheduler.runCurrent()
+        assertTrue(
+            "warning fires at settings-derived 5m - 3m = 2m",
+            sut.uiState.value.autoStopWarningPending,
+        )
+
+        dispatcher.scheduler.advanceTimeBy(180_001L) // reach 5-min prompt
+        dispatcher.scheduler.runCurrent()
+        assertTrue(
+            "prompt fires at settings-derived 5m mark",
+            sut.uiState.value.autoStopPromptVisible,
+        )
+    }
+
+    @Test
+    fun onStopTap_cancelsAutoStopTimer() = runTestWithCleanup {
+        val stt = FakeSpeechRecognitionDataSource()
+        coEvery { repo.create(any()) } returns 74L
+        val sut = vm(stt, autoStopConfig = fastAutoStop)
+        sut.onRecordTap(language = "nl-NL")
+        dispatcher.scheduler.runCurrent()
+
+        // Before warning fires, user stops manually.
+        sut.onStopTap()
+        dispatcher.scheduler.advanceUntilIdle()
+
+        // Warning + prompt must NEVER surface after an explicit stop.
+        assertFalse(sut.uiState.value.autoStopWarningPending)
+        assertFalse(sut.uiState.value.autoStopPromptVisible)
+        assertFalse(sut.uiState.value.isRecording)
     }
 
     private fun sampleClip(id: Long, title: String, tags: List<String>) = AudioClip(

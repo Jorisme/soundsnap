@@ -12,6 +12,7 @@ import com.soundsnap.domain.model.Suggestion
 import com.soundsnap.domain.repository.AudioRepository
 import com.soundsnap.domain.repository.FavoriteRepository
 import com.soundsnap.domain.repository.RecordingRepository
+import com.soundsnap.domain.repository.SettingsRepository
 import com.soundsnap.domain.repository.SuggestionRepository
 import com.soundsnap.domain.usecase.AddFavoriteUseCase
 import com.soundsnap.domain.usecase.DiscardRecordingSessionUseCase
@@ -57,7 +58,14 @@ class HomeScreenViewModel @Inject constructor(
     private val removeFavoriteUseCase: RemoveFavoriteUseCase,
     private val favoriteRepository: FavoriteRepository,
     private val audioPlayer: AudioPlayer,
-    @DebugTranscriptEvents private val debugTranscriptEvents: Flow<String>,
+    private val settingsRepository: SettingsRepository,
+    @param:DebugTranscriptEvents private val debugTranscriptEvents: Flow<String>,
+    /**
+     * FR-009 Sprint 5 item 5.3b — auto-stop timing. Default is the
+     * blueprint-specified 27/30/10 minutes. Tests pass shorter values
+     * so virtual-time advancement stays fast.
+     */
+    private val autoStopConfig: AutoStopConfig = AutoStopConfig(),
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HomeUiState(recognitionAvailable = true))
@@ -91,6 +99,13 @@ class HomeScreenViewModel @Inject constructor(
                 _uiState.value = _uiState.value.copy(playbackProgress = p)
             }
         }
+        // FR-011 Sprint 5 item 5.4 — mirror the user's volume setting into
+        // the live AudioPlayer. Emits on every settings change; the player
+        // applies the clamped value immediately + remembers it for the
+        // next play().
+        viewModelScope.launch {
+            settingsRepository.volume.collect { v -> audioPlayer.setVolume(v) }
+        }
     }
 
     /** Ticks emit every time we finish a final transcript update. */
@@ -102,6 +117,13 @@ class HomeScreenViewModel @Inject constructor(
 
     private var recognitionJob: Job? = null
     private var rankingJob: Job? = null
+
+    /**
+     * FR-009 Sprint 5 item 5.3b — schedules the warning toast + prompt
+     * dialog + auto-stop grace period. Cancelled on stop / discard /
+     * user-extend (which restarts it with an added offset).
+     */
+    private var autoStopJob: Job? = null
 
     /** Accumulated transcript segments for the active session. */
     private val segmentAccumulator: MutableList<TranscriptSegment> = mutableListOf()
@@ -153,6 +175,7 @@ class HomeScreenViewModel @Inject constructor(
                     )
                     collectTranscripts(language)
                     startRankingConsumer(language)
+                    startAutoStopTimer(offsetMs = 0L)
                 },
                 onFailure = { t ->
                     _uiState.value = _uiState.value.copy(
@@ -198,11 +221,16 @@ class HomeScreenViewModel @Inject constructor(
     private suspend fun performRanking(tick: RankingTick) {
         val sessionId = _uiState.value.sessionId ?: return
         _uiState.value = _uiState.value.copy(isRanking = true)
+        // FR-011 Sprint 5 item 5.4 — read the user's category filter set
+        // at ranking time. Empty set == "no filter" (all categories).
+        val allowed = runCatching { settingsRepository.categoryFilters.first() }
+            .getOrDefault(emptySet())
         val result = generateSuggestions(
             context = tick.analysis,
             sessionId = sessionId,
             excludeClipIds = shownClipIds.toSet(),
             limit = 5,
+            allowedCategories = allowed,
         ).first()
         result.fold(
             onSuccess = { list ->
@@ -282,6 +310,7 @@ class HomeScreenViewModel @Inject constructor(
         rankingJob?.cancel()
         recognitionJob = null
         rankingJob = null
+        cancelAutoStopTimer()
         speechRecognition.stop()
         viewModelScope.launch {
             val result = stopRecordingSession(sessionId, finalTranscript).first()
@@ -306,6 +335,7 @@ class HomeScreenViewModel @Inject constructor(
         rankingJob?.cancel()
         recognitionJob = null
         rankingJob = null
+        cancelAutoStopTimer()
         speechRecognition.stop()
         if (sessionId == null) {
             resetToIdle()
@@ -430,12 +460,93 @@ class HomeScreenViewModel @Inject constructor(
         }
     }
 
+    // ---- FR-009 Sprint 5 item 5.3b — auto-stop timer ----
+
+    /**
+     * Scheduled after `onRecordTap` succeeds AND after the user taps
+     * "Extend" on the prompt. Fires three beats:
+     *   1. [AutoStopConfig.warningAfterMs] — flip `autoStopWarningPending`
+     *      so the UI renders a one-shot toast.
+     *   2. [AutoStopConfig.promptAfterMs] - step 1 — flip
+     *      `autoStopPromptVisible` so the UI renders the "Continue?" dialog.
+     *   3. [AutoStopConfig.graceAfterPromptMs] — if the user has not
+     *      tapped "Extend" or "Stop" by now, auto-stop the recording
+     *      (matches FR-009's "auto-stop recording after 30 minutes").
+     *
+     * [offsetMs] lets the "Extend" flow schedule the next full cycle
+     * starting from `graceAfterPromptMs` already elapsed; callers
+     * typically pass 0 for a fresh timer and `extensionMs` when
+     * extending.
+     */
+    private fun startAutoStopTimer(offsetMs: Long) {
+        cancelAutoStopTimer()
+        if (!autoStopConfig.enabled) return
+        autoStopJob = viewModelScope.launch {
+            val effective = if (autoStopConfig.applySettings) {
+                val minutes = runCatching { settingsRepository.autoStopMinutes.first() }
+                    .getOrDefault(DEFAULT_AUTO_STOP_MINUTES)
+                val promptMs = minutes.toLong() * 60L * 1_000L
+                val warningMs = (promptMs - AUTO_STOP_WARNING_LEAD_MS).coerceAtLeast(1L)
+                autoStopConfig.copy(
+                    promptAfterMs = promptMs,
+                    warningAfterMs = warningMs,
+                )
+            } else autoStopConfig
+
+            delay(effective.warningAfterMs + offsetMs)
+            if (!_uiState.value.isRecording) return@launch
+            _uiState.value = _uiState.value.copy(autoStopWarningPending = true)
+
+            delay(effective.promptAfterMs - effective.warningAfterMs)
+            if (!_uiState.value.isRecording) return@launch
+            _uiState.value = _uiState.value.copy(autoStopPromptVisible = true)
+
+            delay(effective.graceAfterPromptMs)
+            if (_uiState.value.autoStopPromptVisible) {
+                // Still visible → user didn't respond. Auto-stop + clear.
+                _uiState.value = _uiState.value.copy(autoStopPromptVisible = false)
+                onStopTap()
+            }
+        }
+    }
+
+    private fun cancelAutoStopTimer() {
+        autoStopJob?.cancel()
+        autoStopJob = null
+    }
+
+    /** UI calls this after rendering the one-shot warning toast. */
+    fun onAutoStopWarningShown() {
+        if (_uiState.value.autoStopWarningPending) {
+            _uiState.value = _uiState.value.copy(autoStopWarningPending = false)
+        }
+    }
+
+    /** "Extend" tap — add [AutoStopConfig.extensionMs] and reset the cycle. */
+    fun onAutoStopExtend() {
+        if (!_uiState.value.autoStopPromptVisible) return
+        _uiState.value = _uiState.value.copy(
+            autoStopPromptVisible = false,
+            autoStopWarningPending = false,
+        )
+        startAutoStopTimer(offsetMs = autoStopConfig.extensionMs)
+    }
+
+    /** "Stop now" tap on the prompt. */
+    fun onAutoStopPromptStop() {
+        if (!_uiState.value.autoStopPromptVisible) return
+        _uiState.value = _uiState.value.copy(autoStopPromptVisible = false)
+        onStopTap()
+    }
+
     private fun resetToIdle() {
         _uiState.value = _uiState.value.copy(
             isRecording = false,
             sessionId = null,
             currentPartial = "",
             isRanking = false,
+            autoStopWarningPending = false,
+            autoStopPromptVisible = false,
         )
         segmentAccumulator.clear()
     }
@@ -443,6 +554,7 @@ class HomeScreenViewModel @Inject constructor(
     override fun onCleared() {
         recognitionJob?.cancel()
         rankingJob?.cancel()
+        autoStopJob?.cancel()
         speechRecognition.stop()
         audioPlayer.release()
         super.onCleared()
@@ -461,6 +573,18 @@ class HomeScreenViewModel @Inject constructor(
 
     companion object {
         const val RANKING_DEBOUNCE_MS: Long = 2_000L
+
+        /**
+         * FR-009 / FR-011 — default auto-stop minutes used if settings
+         * can't be read (e.g., DataStore error). Blueprint default.
+         */
+        internal const val DEFAULT_AUTO_STOP_MINUTES: Int = 30
+
+        /**
+         * Lead time between the "auto-stop in 3 min" toast and the
+         * "Continue?" prompt. Fixed at 3 min per blueprint §FR-009.
+         */
+        internal const val AUTO_STOP_WARNING_LEAD_MS: Long = 3L * 60L * 1_000L
 
         /**
          * Hand-rolled JSON serializer — avoids `org.json` (an Android
@@ -506,3 +630,42 @@ class HomeScreenViewModel @Inject constructor(
 // package context clear to future readers.
 @Suppress("unused")
 private typealias _CoroutineScopeMarker = CoroutineScope
+
+/**
+ * FR-009 Sprint 5 item 5.3b — auto-stop timing knobs. Blueprint default
+ * is the 27/30/10 min flow; tests pass shorter values so virtual-time
+ * advancement stays fast.
+ */
+data class AutoStopConfig(
+    /**
+     * When false, [HomeScreenViewModel] never schedules the auto-stop
+     * timer. Useful for non-auto-stop tests that want `advanceUntilIdle`
+     * to not race a 30-min virtual-time jump. Production leaves this
+     * true; dedicated auto-stop tests override for speed.
+     */
+    val enabled: Boolean = true,
+    /**
+     * FR-011 Sprint 5 item 5.4 — when true, the HomeScreenViewModel
+     * reads `SettingsRepository.autoStopMinutes` at session-start and
+     * overrides [promptAfterMs] + [warningAfterMs] from that value.
+     * Tests that care about exact short timings pass `false`.
+     */
+    val applySettings: Boolean = true,
+    /** Elapsed time at which the "auto-stop in 3 min" warning fires. */
+    val warningAfterMs: Long = 27L * 60L * 1_000L,
+    /** Elapsed time at which the "Continue recording?" prompt fires. */
+    val promptAfterMs: Long = 30L * 60L * 1_000L,
+    /**
+     * Grace period after the prompt opens before we force-stop the session.
+     * Prevents a phone-in-pocket user from recording indefinitely.
+     */
+    val graceAfterPromptMs: Long = 60L * 1_000L,
+    /** Duration added when the user taps "Extend". */
+    val extensionMs: Long = 10L * 60L * 1_000L,
+) {
+    init {
+        require(warningAfterMs in 1L..promptAfterMs) { "warningAfterMs must be in (0, promptAfterMs]" }
+        require(graceAfterPromptMs > 0L) { "graceAfterPromptMs must be positive" }
+        require(extensionMs > 0L) { "extensionMs must be positive" }
+    }
+}

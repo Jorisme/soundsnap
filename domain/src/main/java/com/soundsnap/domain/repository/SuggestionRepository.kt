@@ -1,5 +1,6 @@
 package com.soundsnap.domain.repository
 
+import com.soundsnap.domain.model.AudioCategory
 import com.soundsnap.domain.model.ContextAnalysis
 import com.soundsnap.domain.model.Suggestion
 import kotlinx.coroutines.flow.Flow
@@ -28,5 +29,10 @@ interface SuggestionRepository {
         sessionId: Long,
         excludeClipIds: Set<Long> = emptySet(),
         limit: Int = 5,
+        /**
+         * FR-011 Sprint 5 item 5.4 — when non-empty, only clips whose
+         * category is in this set are eligible. Empty == no filter.
+         */
+        allowedCategories: Set<AudioCategory> = emptySet(),
     ): List<Suggestion>
 }

@@ -28,7 +28,12 @@ fun OnboardingScreen(onDone: () -> Unit) {
             text = stringResource(R.string.onb_subtitle),
             style = MaterialTheme.typography.bodyLarge,
         )
-        Spacer(Modifier.height(32.dp))
+        Spacer(Modifier.height(24.dp))
+        Text(
+            text = stringResource(R.string.onb_privacy_notice),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        Spacer(Modifier.height(24.dp))
         Button(onClick = onDone) { Text(stringResource(R.string.onb_get_started)) }
     }
 }

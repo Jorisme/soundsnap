@@ -34,6 +34,12 @@ interface SuggestionEngine {
         sessionId: Long,
         excludeClipIds: Set<Long> = emptySet(),
         limit: Int = 5,
+        /**
+         * FR-011 Sprint 5 item 5.4 — when non-empty, only clips whose
+         * [AudioClip.category] is in this set are eligible for ranking.
+         * Empty set == "all categories allowed" (no filter).
+         */
+        allowedCategories: Set<com.soundsnap.domain.model.AudioCategory> = emptySet(),
     ): List<RankedSuggestion>
 }
 
@@ -66,9 +72,10 @@ class DefaultSuggestionEngine @Inject constructor(
         sessionId: Long,
         excludeClipIds: Set<Long>,
         limit: Int,
+        allowedCategories: Set<com.soundsnap.domain.model.AudioCategory>,
     ): List<RankedSuggestion> = withContext(Dispatchers.Default) {
         val clips = audioClipDao.getAll().first().map { it.toDomain() }
-        rankInMemory(context, clips, excludeClipIds, limit)
+        rankInMemory(context, clips, excludeClipIds, limit, allowedCategories)
     }
 
     /**
@@ -81,8 +88,12 @@ class DefaultSuggestionEngine @Inject constructor(
         clips: List<AudioClip>,
         excludeClipIds: Set<Long>,
         limit: Int,
+        allowedCategories: Set<com.soundsnap.domain.model.AudioCategory> = emptySet(),
     ): List<RankedSuggestion> {
         if (clips.isEmpty()) return emptyList()
+        val filteredByCategory = if (allowedCategories.isEmpty()) clips
+        else clips.filter { it.category in allowedCategories }
+        if (filteredByCategory.isEmpty()) return emptyList()
 
         val queryText = buildString {
             append(context.keywords.joinToString(" "))
@@ -100,7 +111,7 @@ class DefaultSuggestionEngine @Inject constructor(
         val contextKeywords = context.keywords.map { it.lowercase() }
         val contextTopics = context.topics.map { it.lowercase() }
 
-        val ranked = clips.asSequence()
+        val ranked = filteredByCategory.asSequence()
             .filter { it.id !in excludeClipIds }
             .map { clip -> score(clip, contextKeywords, contextTopics, queryVec) }
             .toList()

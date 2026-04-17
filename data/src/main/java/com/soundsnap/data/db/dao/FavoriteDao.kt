@@ -34,4 +34,8 @@ interface FavoriteDao {
         """,
     )
     fun observeFavoriteClips(): Flow<List<AudioClipEntity>>
+
+    /** FR-014 Sprint 5 item 5.6 — total favorited clips. */
+    @Query("SELECT COUNT(*) FROM favorites")
+    fun observeCount(): Flow<Int>
 }

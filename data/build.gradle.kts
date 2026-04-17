@@ -1,3 +1,5 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.android)
@@ -19,9 +21,18 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = "17"
+    testOptions {
+        unitTests {
+            // Sprint 5 item 5.2 — ModelDownloader uses android.util.Log,
+            // which normally throws in host JVM tests. Default-value stubs
+            // make the Log calls no-op instead.
+            isReturnDefaultValues = true
+        }
     }
+}
+
+kotlin {
+    compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
 }
 
 ksp {
@@ -51,10 +62,23 @@ dependencies {
     implementation(libs.androidx.media3.common)
     implementation(libs.androidx.media3.datasource)
 
+    // Sprint 5 item 5.1 — TFLite embedder scaffolding (FR-004 real model).
+    // Raw Interpreter is enough for distiluse-base-multilingual-cased-v2 inference.
+    // Support lib 0.4.4 dropped in 5.2 bump to tflite 2.17 — its transitive
+    // tensorflow-lite-api:2.13 collides with tflite 2.17's bundled litert-api.
+    // Zero-copy mapping is owned by TFLiteTextEmbedder.loadAsset/loadFile.
+    implementation(libs.tensorflow.lite)
+
+    // Sprint 5 item 5.2 — ModelDownloader for first-launch TFLite download.
+    implementation(libs.okhttp)
+
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     // Provide a real org.json on the host JVM for unit-test parsing.
     testImplementation("org.json:json:20240303")
+    // Sprint 5 item 5.2 — MockWebServer for ModelDownloader tests.
+    testImplementation(libs.okhttp.mockwebserver)
+    testImplementation(libs.mockk)
 
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.runner)

@@ -27,6 +27,9 @@ class FakeAudioPlayer : AudioPlayer {
     var releaseCount: Int = 0
         private set
 
+    /** All volume values the VM pushed into the player, in order (latest = last). */
+    val setVolumeInvocations: MutableList<Float> = mutableListOf()
+
     override fun play(clipId: Long, filePath: String) {
         playInvocations += PlayCall(clipId, filePath)
         _state.value = PlaybackState(clipId = clipId, status = PlaybackStatus.PLAYING)
@@ -37,6 +40,10 @@ class FakeAudioPlayer : AudioPlayer {
         stopCount++
         _state.value = PlaybackState.IDLE
         _progress.value = 0f
+    }
+
+    override fun setVolume(volume: Float) {
+        setVolumeInvocations += volume.coerceIn(0f, 1f)
     }
 
     override fun release() {

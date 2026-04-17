@@ -3,12 +3,14 @@ package com.soundsnap.data.di
 import com.soundsnap.data.repository.AudioPlaybackRepositoryImpl
 import com.soundsnap.data.repository.AudioRepositoryImpl
 import com.soundsnap.data.repository.FavoriteRepositoryImpl
+import com.soundsnap.data.repository.PrivacyRepositoryImpl
 import com.soundsnap.data.repository.RecordingRepositoryImpl
 import com.soundsnap.data.repository.SettingsRepositoryImpl
 import com.soundsnap.data.repository.SuggestionRepositoryImpl
 import com.soundsnap.domain.repository.AudioPlaybackRepository
 import com.soundsnap.domain.repository.AudioRepository
 import com.soundsnap.domain.repository.FavoriteRepository
+import com.soundsnap.domain.repository.PrivacyRepository
 import com.soundsnap.domain.repository.RecordingRepository
 import com.soundsnap.domain.repository.SettingsRepository
 import com.soundsnap.domain.repository.SuggestionRepository
@@ -45,4 +47,8 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindSettingsRepository(impl: SettingsRepositoryImpl): SettingsRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindPrivacyRepository(impl: PrivacyRepositoryImpl): PrivacyRepository
 }

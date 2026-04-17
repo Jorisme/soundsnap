@@ -42,7 +42,7 @@ class GenerateSuggestionsUseCaseTest {
             ),
         )
         coEvery {
-            repo.generateSuggestions(sampleContext, 42L, emptySet(), 5)
+            repo.generateSuggestions(sampleContext, 42L, emptySet(), 5, emptySet())
         } returns expected
 
         val result = useCase(sampleContext, sessionId = 42L).first()
@@ -54,7 +54,7 @@ class GenerateSuggestionsUseCaseTest {
     @Test
     fun invoke_propagatesFailure() = runTest {
         coEvery {
-            repo.generateSuggestions(any(), any(), any(), any())
+            repo.generateSuggestions(any(), any(), any(), any(), any())
         } throws RuntimeException("boom")
 
         val result = useCase(sampleContext, sessionId = 1L).first()
@@ -66,7 +66,7 @@ class GenerateSuggestionsUseCaseTest {
     fun invoke_passesExcludeClipIds_andLimit() = runTest {
         val exclude = setOf(1L, 2L, 3L)
         coEvery {
-            repo.generateSuggestions(sampleContext, 7L, exclude, 3)
+            repo.generateSuggestions(sampleContext, 7L, exclude, 3, emptySet())
         } returns emptyList()
 
         val result = useCase(sampleContext, sessionId = 7L, excludeClipIds = exclude, limit = 3).first()
